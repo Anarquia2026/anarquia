@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ANARQUÍA</title>
+  <style>
+    :root {
+      --bg: #07080c;
+      --panel: rgba(12, 14, 22, 0.88);
+      --blood: #c8141e;
+      --blood-bright: #ff2430;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --line: rgba(255, 255, 255, 0.14);
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .screen {
+      position: fixed; inset: 0; display: none; flex-direction: column;
+      justify-content: center; align-items: center; padding: 24px;
+      background-size: cover; background-position: center;
+    }
+    .screen.active { display: flex; }
+    .vignette {
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at center, rgba(7,8,12,0.28) 0%, rgba(7,8,12,0.92) 100%);
+      pointer-events: none;
+    }
+    .content { position: relative; z-index: 2; max-width: 780px; width: 100%; text-align: center; }
+
+    /* Portada */
+    #screen-title { background-image: url("assets/portada.jpg"); }
+    .title-blood {
+      font-size: clamp(3.4rem, 12vw, 7.2rem);
+      font-weight: 900; letter-spacing: 0.12em; margin: 0;
+      color: var(--blood-bright);
+      text-shadow: 0 0 28px rgba(200, 20, 30, 0.85), 0 6px 0 #3a0307;
+      text-transform: uppercase;
+    }
+    .tagline {
+      margin: 10px 0 28px; font-size: clamp(1rem, 2.8vw, 1.35rem);
+      color: #e5e7eb; letter-spacing: 0.06em;
+    }
+    .btn-blood {
+      background: linear-gradient(180deg, var(--blood-bright), #7f0910);
+      color: #fff; border: 1px solid rgba(255,90,100,0.6);
+      padding: 16px 36px; font-size: 1.05rem; font-weight: 800;
+      letter-spacing: 0.12em; text-transform: uppercase; border-radius: 6px;
+      cursor: pointer; box-shadow: 0 10px 30px rgba(200,20,30,0.45);
+    }
+    .btn-ghost {
+      background: rgba(15,18,28,0.75); color: var(--text);
+      border: 1px solid var(--line); padding: 10px 16px; border-radius: 6px;
+      font-size: 0.85rem; cursor: pointer;
+    }
+
+    /* Intro Película */
+    #screen-intro { background-image: url("assets/juicio.jpg"); }
+    .cinema-box {
+      background: var(--panel); border: 1px solid var(--line);
+      border-left: 4px solid var(--blood-bright);
+      padding: 24px; border-radius: 8px; text-align: left;
+    }
+    .cinema-chapter { color: var(--blood-bright); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+    .cinema-text { font-size: clamp(1.05rem, 3vw, 1.4rem); line-height: 1.5; margin: 12px 0 20px; }
+    .cinema-row { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+    /* Selector de personaje */
+    #screen-select { background: #090b10; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 20px 0; }
+    .card {
+      background: #111521; border: 1px solid var(--line); border-radius: 8px;
+      overflow: hidden; text-align: left; cursor: pointer;
+    }
+    .card.locked { opacity: 0.55; cursor: not-allowed; }
+    .card img { width: 100%; height: 170px; object-fit: cover; display: block; background: #191e2e; }
+    .card-body { padding: 12px; }
+    .card-tag { font-size: 0.72rem; color: var(--blood-bright); font-weight: 700; text-transform: uppercase; }
+
+    /* HUD FPS */
+    #screen-game { padding: 0; background: #0b0d14; }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .hud-top {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+    }
+    .minimap {
+      width: 96px; height: 96px; border-radius: 8px;
+      background: rgba(10,13,20,0.82); border: 1px solid rgba(255,255,255,0.28);
+      position: relative;
+    }
+    .minimap-dot {
+      position: absolute; width: 8px; height: 8px; border-radius: 50%;
+      background: #ef4444; transform: translate(-50%, -50%);
+    }
+    .minimap-player {
+      position: absolute; left: 50%; top: 50%; width: 10px; height: 10px;
+      background: #38bdf8; border-radius: 50%; transform: translate(-50%, -50%);
+    }
+    .killfeed { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 0.75rem; }
+    .killfeed span { background: rgba(0,0,0,0.72); padding: 4px 8px; border-right: 3px solid var(--blood-bright); }
+    .hud-bottom {
+      position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 5;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
+    }
+    .stats { background: rgba(10,13,20,0.82); border: 1px solid var(--line); padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; }
+    .touch-actions { display: flex; gap: 10px; pointer-events: auto; }
+    .pad {
+      width: 68px; height: 68px; border-radius: 50%;
+      background: rgba(20,24,36,0.78); border: 1px solid rgba(255,255,255,0.28);
+      color: #fff; font-weight: 800; font-size: 0.8rem; cursor: pointer;
+    }
+    .pad.fire { width: 84px; height: 84px; background: rgba(200,20,30,0.85); border-color: #ff6b73; }
+    .audio-toggle { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 20; }
+  </style>
+</head>
+<body>
+  <button class="btn-ghost audio-toggle" id="btn-audio" onclick="toggleAudio()">Audio: ON</button>
+
+  <!-- PORTADA -->
+  <section id="screen-title" class="screen active">
+    <div class="vignette"></div>
+    <div class="content">
+      <h1 class="title-blood">ANARQUÍA</h1>
+      <p class="tagline">Contra el poder corrupto. Nunca contra el pueblo.</p>
+      <button class="btn-blood" onclick="startMovie()">Iniciar</button>
+    </div>
+  </section>
+
+  <!-- PELÍCULA INICIAL -->
+  <section id="screen-intro" class="screen">
+    <div class="vignette"></div>
+    <div class="content">
+      <div class="cinema-box">
+        <div class="cinema-chapter" id="intro-chapter">ACTO I · ESTRADO</div>
+        <p class="cinema-text" id="intro-text"></p>
+        <div class="cinema-row">
+          <button class="btn-ghost" onclick="goSelect()">Saltar</button>
+          <button class="btn-blood" id="intro-next" onclick="nextScene()">Continuar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SELECTOR DE PERSONAJES -->
+  <section id="screen-select" class="screen">
+    <div class="content">
+      <h2 class="title-blood" style="font-size:2.4rem;">ANARQUÍA</h2>
+      <p class="tagline" style="margin-bottom:12px;">Elegí quién abre la causa</p>
+      <div class="cards">
+        <div class="card" onclick="startStage1()">
+          <img src="assets/don-b.jpg" alt="Don B" onerror="this.style.display='none'" />
+          <div class="card-body">
+            <div class="card-tag">Protagonista · Etapa 1</div>
+            <strong>Don B</strong>
+            <p style="margin:6px 0 0;color:var(--muted);font-size:0.85rem;">Condenado por falsas denuncias. Escapa del juzgado y golpea a la cúpula.</p>
+          </div>
+        </div>
+        <div class="card locked">
+          <img src="assets/portada.jpg" alt="Próximo aliado" onerror="this.style.display='none'" />
+          <div class="card-body">
+            <div class="card-tag">Próxima etapa</div>
+            <strong>El Perito</strong>
+            <p style="margin:6px 0 0;color:var(--muted);font-size:0.85rem;">Expedientes, pericias y cuentas ocultas.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ETAPA 1 FPS -->
+  <section id="screen-game" class="screen">
+    <div class="hud-top">
+      <div class="minimap" id="minimap">
+        <div class="minimap-player"></div>
+      </div>
+      <div class="killfeed" id="killfeed"></div>
+    </div>
+    <canvas id="fps-canvas"></canvas>
+    <div class="hud-bottom">
+      <div class="stats">
+        <div>HP: <strong id="hp">100</strong> · MUNICIÓN: <strong id="ammo">12/12</strong></div>
+        <div>OBJETIVOS: <strong id="score">0</strong> · TIEMPO: <strong id="timer">45s</strong></div>
+      </div>
+      <div class="touch-actions">
+        <button class="pad" onpointerdown="reloadGun()">REC</button>
+        <button class="pad fire" onpointerdown="shoot()">FUEGO</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const scenes = [
+      {
+        chapter: "ACTO I · ESTRADO JUDICIAL",
+        text: "El martillo golpea. Falsas denuncias, expedientes armados y el oprobio caen sobre un trabajador que solo pidió justicia.",
+        voice: "El martillo golpea. Falsas denuncias y el oprobio caen sobre Don B. La ley no lo protege: lo condena."
+      },
+      {
+        chapter: "ACTO II · EL QUIEBRE",
+        text: "Ve a los de arriba aplastando al que labura en la calle, al que maneja, al que rebusca el mango. Don B entiende que el sistema no se reforma: se enfrenta.",
+        voice: "Don B ve cómo el poder aplasta al trabajador. Logra escapar del juzgado y comienza la anarquía."
+      },
+      {
+        chapter: "ACTO III · FUGA Y CAZA",
+        text: "Sirenas detrás, juez corrupto en la mira. Etapa 1: neutralizá a los responsables sin tocar a la gente.",
+        voice: "Etapa uno. Neutralizá a los corruptos sin tocar al pueblo."
+      }
+    ];
+    let sceneIdx = 0;
+    let audioEnabled = true;
+    let audioCtx = null;
+    let musicTimer = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById("btn-audio").textContent = audioEnabled ? "Audio: ON" : "Audio: OFF";
+      if (!audioEnabled && musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+      else if (audioEnabled) startNoirLoop();
+    }
+
+    function playGavel() {
+      if (!audioEnabled) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.25);
+      gain.gain.setValueAtTime(0.6, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.3);
+    }
+
+    function playShot() {
+      if (!audioEnabled) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const bufferSize = audioCtx.sampleRate * 0.14;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.55, now);
+      src.connect(gain).connect(audioCtx.destination);
+      src.start(now);
+    }
+
+    function startNoirLoop() {
+      if (musicTimer || !audioEnabled) return;
+      ensureAudio();
+      const notes = [55, 55, 65.41, 51.91];
+      let step = 0;
+      musicTimer = setInterval(() => {
+        if (!audioEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(notes[step % notes.length], now);
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(220, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(filter).connect(gain).connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.45);
+        step++;
+      }, 500);
+    }
+
+    function speak(text) {
+      if (!audioEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-AR";
+      u.rate = 0.96;
+      window.speechSynthesis.speak(u);
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function startMovie() {
+      ensureAudio();
+      startNoirLoop();
+      sceneIdx = 0;
+      showScreen("screen-intro");
+      renderScene();
+    }
+
+    function renderScene() {
+      const s = scenes[sceneIdx];
+      document.getElementById("intro-chapter").textContent = s.chapter;
+      document.getElementById("intro-text").textContent = s.text;
+      document.getElementById("intro-next").textContent = sceneIdx === scenes.length - 1 ? "Entrar al combate" : "Continuar";
+      playGavel();
+      speak(s.voice);
+    }
+
+    function nextScene() {
+      if (sceneIdx < scenes.length - 1) { sceneIdx++; renderScene(); }
+      else goSelect();
+    }
+
+    function goSelect() {
+      window.speechSynthesis?.cancel();
+      showScreen("screen-select");
+    }
+
+    // Motor FPS simple en canvas
+    let canvas, ctx, aimX = 0.5, aimY = 0.48, ammo = 12, score = 0, hp = 100, timeLeft = 45, recoil = 0, flash = 0, targets = [], loopId = null;
+
+    function startStage1() {
+      showScreen("screen-game");
+      canvas = document.getElementById("fps-canvas");
+      ctx = canvas.getContext("2d");
+      resizeCanvas();
+      ammo = 12; score = 0; hp = 100; timeLeft = 45;
+      spawnTargets();
+      canvas.onpointermove = (e) => {
+        const r = canvas.getBoundingClientRect();
+        aimX = (e.clientX - r.left) / r.width;
+        aimY = (e.clientY - r.top) / r.height;
+      };
+      canvas.onpointerdown = (e) => {
+        const r = canvas.getBoundingClientRect();
+        aimX = (e.clientX - r.left) / r.width;
+        aimY = (e.clientY - r.top) / r.height;
+        shoot();
+      };
+      if (loopId) cancelAnimationFrame(loopId);
+      renderFrame();
+      const timer = setInterval(() => {
+        if (!document.getElementById("screen-game").classList.contains("active")) { clearInterval(timer); return; }
+        timeLeft--;
+        document.getElementById("timer").textContent = timeLeft + "s";
+        if (timeLeft <= 0) { clearInterval(timer); alert("Etapa 1 finalizada. Objetivos neutralizados: " + score); goSelect(); }
+      }, 1000);
+    }
+
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener("resize", () => { if (canvas) resizeCanvas(); });
+
+    function spawnTargets() {
+      const roles = ["JUEZ CORRUPTO", "COMISARIO", "FUNCIONARIO", "CIVIL"];
+      targets = Array.from({ length: 4 }, (_, i) => ({
+        role: roles[i % roles.length],
+        civil: i === 3,
+        x: 0.2 + Math.random() * 0.6,
+        y: 0.35 + Math.random() * 0.25,
+        dir: Math.random() > 0.5 ? 1 : -1
+      }));
+    }
+
+    function reloadGun() { ammo = 12; updateHud(); }
+
+    function shoot() {
+      if (ammo <= 0) return;
+      ammo--; recoil = 24; flash = 1; playShot();
+      let hit = false;
+      targets.forEach(t => {
+        if (Math.hypot(t.x - aimX, t.y - aimY) < 0.09) {
+          hit = true;
+          if (t.civil) { hp = Math.max(0, hp - 25); pushFeed("PENALIDAD: CIVIL"); }
+          else { score++; pushFeed("BAJA: " + t.role); }
+          t.x = 0.15 + Math.random() * 0.7;
+        }
+      });
+      if (!hit) pushFeed("FALLO");
+      updateHud();
+    }
+
+    function pushFeed(msg) {
+      const el = document.getElementById("killfeed");
+      const item = document.createElement("span");
+      item.textContent = msg;
+      el.prepend(item);
+      if (el.children.length > 4) el.lastChild.remove();
+    }
+
+    function updateHud() {
+      document.getElementById("hp").textContent = hp;
+      document.getElementById("ammo").textContent = ammo + "/12";
+      document.getElementById("score").textContent = score;
+    }
+
+    function renderFrame() {
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = "#111521";
+      ctx.fillRect(0, 0, w, h);
+      // Calle y edificios
+      ctx.fillStyle = "#1c2233";
+      ctx.fillRect(w * 0.1, h * 0.15, w * 0.8, h * 0.48);
+      ctx.fillStyle = "#0e1118";
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+
+      // Objetivos
+      targets.forEach(t => {
+        t.x += t.dir * 0.0018;
+        if (t.x < 0.15 || t.x > 0.85) t.dir *= -1;
+        const tx = t.x * w, ty = t.y * h;
+        ctx.fillStyle = t.civil ? "#38bdf8" : "#ef4444";
+        ctx.fillRect(tx - 16, ty - 42, 32, 84);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(t.role, tx, ty - 50);
+      });
+
+      // Arma en primera persona
+      const gx = w * 0.68, gy = h * 0.82 + recoil;
+      ctx.fillStyle = "#262b38";
+      ctx.fillRect(gx - 35, gy - 90, 70, 140);
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(255, 190, 70, ${flash})`;
+        ctx.beginPath(); ctx.arc(gx - 15, gy - 105, 38, 0, Math.PI * 2); ctx.fill();
+        flash -= 0.18;
+      }
+      recoil *= 0.78;
+
+      // Mira central
+      const mx = aimX * w, my = aimY * h;
+      ctx.strokeStyle = "#ff2430"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(mx - 18, my); ctx.lineTo(mx + 18, my);
+      ctx.moveTo(mx, my - 18); ctx.lineTo(mx, my + 18);
+      ctx.stroke();
+
+      // Puntos en minimapa
+      const mm = document.getElementById("minimap");
+      mm.querySelectorAll(".minimap-dot").forEach(d => d.remove());
+      targets.forEach(t => {
+        if (t.civil) return;
+        const dot = document.createElement("div");
+        dot.className = "minimap-dot";
+        dot.style.left = (t.x * 100) + "%";
+        dot.style.top = (t.y * 100) + "%";
+        mm.appendChild(dot);
+      });
+
+      loopId = requestAnimationFrame(renderFrame);
+    }
+  </script>
+</body>
+</html>
