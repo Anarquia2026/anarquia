@@ -35,7 +35,7 @@
     .content { position: relative; z-index: 2; max-width: 780px; width: 100%; text-align: center; }
 
     /* Portada */
-    #screen-title { background-image: url("assets/portada.jpg"); }
+    #screen-title { background-image: url("Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp"); }
     .title-blood {
       font-size: clamp(3.4rem, 12vw, 7.2rem);
       font-weight: 900; letter-spacing: 0.12em; margin: 0;
@@ -61,7 +61,7 @@
     }
 
     /* Intro Película */
-    #screen-intro { background-image: url("assets/juicio.jpg"); }
+    #screen-intro { background-image: url("Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp"); }
     .cinema-box {
       background: var(--panel); border: 1px solid var(--line);
       border-left: 4px solid var(--blood-bright);
@@ -155,7 +155,7 @@
       <p class="tagline" style="margin-bottom:12px;">Elegí quién abre la causa</p>
       <div class="cards">
         <div class="card" onclick="startStage1()">
-          <img src="assets/don-b.jpg" alt="Don B" onerror="this.style.display='none'" />
+          <img src="Meta_AI_963352765_1070010576109833_916420136385150558_n_20261218_011406.webp" alt="Don B" onerror="this.style.display='none'" />
           <div class="card-body">
             <div class="card-tag">Protagonista · Etapa 1</div>
             <strong>Don B</strong>
@@ -163,7 +163,7 @@
           </div>
         </div>
         <div class="card locked">
-          <img src="assets/portada.jpg" alt="Próximo aliado" onerror="this.style.display='none'" />
+          <img src="Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp" alt="Próximo aliado" onerror="this.style.display='none'" />
           <div class="card-body">
             <div class="card-tag">Próxima etapa</div>
             <strong>El Perito</strong>
@@ -328,7 +328,6 @@
       showScreen("screen-select");
     }
 
-    // Motor FPS simple en canvas
     let canvas, ctx, aimX = 0.5, aimY = 0.48, ammo = 12, score = 0, hp = 100, timeLeft = 45, recoil = 0, flash = 0, targets = [], loopId = null;
 
     function startStage1() {
@@ -409,13 +408,11 @@
       const w = canvas.width, h = canvas.height;
       ctx.fillStyle = "#111521";
       ctx.fillRect(0, 0, w, h);
-      // Calle y edificios
       ctx.fillStyle = "#1c2233";
       ctx.fillRect(w * 0.1, h * 0.15, w * 0.8, h * 0.48);
       ctx.fillStyle = "#0e1118";
       ctx.fillRect(0, h * 0.62, w, h * 0.38);
 
-      // Objetivos
       targets.forEach(t => {
         t.x += t.dir * 0.0018;
         if (t.x < 0.15 || t.x > 0.85) t.dir *= -1;
@@ -428,7 +425,6 @@
         ctx.fillText(t.role, tx, ty - 50);
       });
 
-      // Arma en primera persona
       const gx = w * 0.68, gy = h * 0.82 + recoil;
       ctx.fillStyle = "#262b38";
       ctx.fillRect(gx - 35, gy - 90, 70, 140);
@@ -439,7 +435,6 @@
       }
       recoil *= 0.78;
 
-      // Mira central
       const mx = aimX * w, my = aimY * h;
       ctx.strokeStyle = "#ff2430"; ctx.lineWidth = 2;
       ctx.beginPath();
@@ -447,7 +442,6 @@
       ctx.moveTo(mx, my - 18); ctx.lineTo(mx, my + 18);
       ctx.stroke();
 
-      // Puntos en minimapa
       const mm = document.getElementById("minimap");
       mm.querySelectorAll(".minimap-dot").forEach(d => d.remove());
       targets.forEach(t => {
