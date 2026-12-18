@@ -7,369 +7,141 @@
   <style>
     :root {
       --bg: #050609;
-      --panel: rgba(10, 12, 18, 0.9);
-      --blood: #c8141e;
-      --blood-bright: #ff2430;
+      --blood: #ff2430;
       --text: #f3f4f6;
-      --muted: #b8c0cc;
-      --line: rgba(255, 255, 255, 0.16);
+      --line: rgba(255,255,255,0.18);
     }
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow: hidden;
+      margin: 0; width: 100%; height: 100%; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
     }
-    .screen {
-      position: fixed; inset: 0; display: none; flex-direction: column;
-      justify-content: center; align-items: center; padding: 20px;
-      background-size: cover; background-position: center;
-    }
+    .screen { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; }
     .screen.active { display: flex; }
-    .vignette {
-      position: absolute; inset: 0;
-      background: radial-gradient(circle at center, rgba(5,6,9,0.22) 0%, rgba(5,6,9,0.94) 100%);
-      pointer-events: none;
+    video.bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .overlay { position: relative; z-index: 2; text-align: center; padding: 20px; width: 100%; max-width: 760px; }
+    .title {
+      font-size: clamp(3rem, 12vw, 6.5rem); font-weight: 900; letter-spacing: 0.12em;
+      color: var(--blood); text-shadow: 0 0 28px rgba(255,36,48,0.85); margin: 0 0 18px;
     }
-    .content { position: relative; z-index: 2; max-width: 820px; width: 100%; text-align: center; }
-
-    #screen-title {
-      background-image: url("Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp");
+    .btn {
+      background: linear-gradient(180deg, #ff2430, #7f0910); color: #fff;
+      border: 1px solid rgba(255,110,120,0.7); padding: 14px 28px; border-radius: 6px;
+      font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
     }
-    #screen-intro {
-      background-image: url("Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp");
+    .btn-sec {
+      background: rgba(10,12,18,0.85); color: #fff; border: 1px solid var(--line);
+      padding: 10px 16px; border-radius: 6px; cursor: pointer; margin: 6px;
     }
-    #screen-select {
-      background-image: url("Meta_AI_963352765_1070010576109833_916420136385150558_n_20261218_011406.webp");
+    .topbar { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20; display: flex; justify-content: space-between; gap: 8px; }
+    .arena {
+      position: relative; width: 100%; height: 100%;
+      background: url("Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp") center/cover no-repeat;
+      cursor: crosshair;
     }
-
-    .title-blood {
-      font-size: clamp(3.2rem, 12vw, 7rem);
-      font-weight: 900; letter-spacing: 0.12em; margin: 0;
-      color: var(--blood-bright);
-      text-shadow: 0 0 28px rgba(200, 20, 30, 0.9), 0 6px 0 #3a0307;
-      text-transform: uppercase;
+    .arena.stage2 {
+      background: url("Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp") center/cover no-repeat;
     }
-    .tagline { margin: 10px 0 24px; font-size: clamp(1rem, 2.8vw, 1.3rem); color: #e5e7eb; }
-    .btn-blood {
-      background: linear-gradient(180deg, var(--blood-bright), #7f0910);
-      color: #fff; border: 1px solid rgba(255,90,100,0.65);
-      padding: 14px 28px; font-size: 0.98rem; font-weight: 800;
-      letter-spacing: 0.1em; text-transform: uppercase; border-radius: 6px;
-      cursor: pointer; text-decoration: none; display: inline-block;
+    .hit-marker {
+      position: absolute; width: 54px; height: 54px; margin-left: -27px; margin-top: -27px;
+      border: 2px solid #ff2430; border-radius: 50%; pointer-events: none;
+      animation: hitPop 0.35s ease-out forwards;
     }
-    .btn-ghost {
-      background: rgba(12,15,24,0.82); color: var(--text);
-      border: 1px solid var(--line); padding: 9px 14px; border-radius: 6px;
-      font-size: 0.82rem; cursor: pointer; text-decoration: none; display: inline-block;
+    @keyframes hitPop {
+      0% { transform: scale(0.4); opacity: 1; }
+      100% { transform: scale(1.8); opacity: 0; }
     }
-
-    .cinema-box {
-      background: var(--panel); border: 1px solid var(--line);
-      border-left: 4px solid var(--blood-bright);
-      padding: 22px; border-radius: 8px; text-align: left;
+    .hud {
+      position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 15;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(8,10,16,0.88); border: 1px solid var(--line); padding: 10px 14px; border-radius: 8px;
     }
-    .cinema-chapter { color: var(--blood-bright); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.15em; }
-    .cinema-text { font-size: clamp(1.05rem, 3vw, 1.35rem); line-height: 1.5; margin: 12px 0 18px; }
-    .cinema-row { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
-
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 18px 0; }
-    .card {
-      background: rgba(14,17,26,0.92); border: 1px solid var(--line); border-radius: 8px;
-      overflow: hidden; text-align: left; cursor: pointer;
-    }
-    .card img { width: 100%; height: 170px; object-fit: cover; display: block; }
-    .card-body { padding: 12px; }
-
-    #screen-game { padding: 0; background: #07090f; }
-    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
-    .top-bar {
-      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
-      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; pointer-events: none;
-    }
-    .top-bar > * { pointer-events: auto; }
-    .hud-top {
-      position: fixed; top: 56px; left: 10px; right: 10px; z-index: 5;
-      display: flex; justify-content: space-between; pointer-events: none;
-    }
-    .killfeed { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 0.75rem; }
-    .killfeed span { background: rgba(0,0,0,0.78); padding: 4px 8px; border-right: 3px solid var(--blood-bright); }
-    .hud-bottom {
-      position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 5;
-      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
-    }
-    .stats { background: rgba(10,13,20,0.88); border: 1px solid var(--line); padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; }
-    .touch-actions { display: flex; gap: 10px; pointer-events: auto; }
-    .pad {
-      width: 66px; height: 66px; border-radius: 50%;
-      background: rgba(20,24,36,0.84); border: 1px solid rgba(255,255,255,0.28);
-      color: #fff; font-weight: 800; font-size: 0.8rem; cursor: pointer;
-    }
-    .pad.fire { width: 82px; height: 82px; background: rgba(200,20,30,0.9); border-color: #ff6b73; }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <button class="btn-ghost" id="btn-audio" onclick="toggleAudio()">Audio: ON</button>
-    <button class="btn-ghost" onclick="cycleVoice()">Voz: <span id="voice-label">Auto</span></button>
-    <a class="btn-ghost" href="https://www.youtube.com/results?search_query=Guns+N+Roses+live" target="_blank" rel="noopener">Guns N' Roses (YT)</a>
+  <div class="topbar">
+    <div>
+      <button class="btn-sec" onclick="toggleMusic()">MP3</button>
+      <button class="btn-sec" onclick="switchStage()">Cambiar Escena</button>
+    </div>
+    <div id="log" class="btn-sec" style="pointer-events:none;">Listo</div>
   </div>
 
-  <section id="screen-title" class="screen active">
-    <div class="vignette"></div>
-    <div class="content">
-      <h1 class="title-blood">ANARQUÍA</h1>
-      <p class="tagline">Contra el poder corrupto. Nunca contra el pueblo.</p>
-      <button class="btn-blood" onclick="startMovie()">Iniciar</button>
+  <!-- PORTADA CON VIDEO REAL -->
+  <section id="s-title" class="screen active">
+    <video class="bg-video" id="intro-vid" src="video_1.mp4" playsinline autoplay muted loop></video>
+    <div class="overlay">
+      <h1 class="title">ANARQUÍA</h1>
+      <button class="btn" onclick="playIntroWithSound()">Entrar con audio</button>
+      <button class="btn-sec" onclick="goArena()">Ir a la escena</button>
     </div>
   </section>
 
-  <section id="screen-intro" class="screen">
-    <div class="vignette"></div>
-    <div class="content">
-      <div class="cinema-box">
-        <div class="cinema-chapter" id="intro-chapter">ACTO I · ESTRADO</div>
-        <p class="cinema-text" id="intro-text"></p>
-        <div class="cinema-row">
-          <button class="btn-ghost" onclick="goSelect()">Saltar</button>
-          <button class="btn-blood" id="intro-next" onclick="nextScene()">Continuar</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="screen-select" class="screen">
-    <div class="vignette"></div>
-    <div class="content">
-      <h2 class="title-blood" style="font-size:2.3rem;">ANARQUÍA</h2>
-      <div class="cards">
-        <div class="card" onclick="startStage(1)">
-          <img src="Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp" alt="Etapa 1" />
-          <div class="card-body">
-            <strong>Etapa 1 · El Juicio</strong>
-            <p style="margin:6px 0 0;color:var(--muted);font-size:0.84rem;">Enfrentamiento en la sala judicial.</p>
-          </div>
-        </div>
-        <div class="card" onclick="startStage(2)">
-          <img src="Meta_AI_963352765_1070010576109833_916420136385150558_n_20261218_011406.webp" alt="Etapa 2" />
-          <div class="card-body">
-            <strong>Etapa 2 · Calle San Telmo</strong>
-            <p style="margin:6px 0 0;color:var(--muted);font-size:0.84rem;">Persecución nocturna bajo la lluvia.</p>
-          </div>
-        </div>
+  <!-- ESCENA INTERACTIVA SIN PALITOS -->
+  <section id="s-arena" class="screen">
+    <div class="arena" id="arena" onclick="fireAt(event)"></div>
+    <div class="hud">
+      <div>IMPACTOS: <strong id="hits">0</strong> · TIROS: <strong id="shots">0</strong></div>
+      <div>
+        <button class="btn-sec" onclick="goTitle()">Video</button>
+        <button class="btn" onclick="fireCenter()">DISPARAR</button>
       </div>
     </div>
   </section>
 
-  <section id="screen-game" class="screen">
-    <div class="hud-top">
-      <div class="stats" id="stage-tag">ETAPA 1</div>
-      <div class="killfeed" id="killfeed"></div>
-    </div>
-    <canvas id="fps-canvas"></canvas>
-    <div class="hud-bottom">
-      <div class="stats">
-        <div>HP: <strong id="hp">100</strong> · MUNICIÓN: <strong id="ammo">12/12</strong></div>
-        <div>OBJETIVOS: <strong id="score">0</strong> · TIEMPO: <strong id="timer">45s</strong></div>
-      </div>
-      <div class="touch-actions">
-        <button class="pad" onpointerdown="reloadGun()">REC</button>
-        <button class="pad fire" onpointerdown="shoot()">FUEGO</button>
-      </div>
-    </div>
-  </section>
+  <audio id="bg-audio" src="musica.mp3" loop></audio>
 
   <script>
-    const scenes = [
-      { chapter: "ACTO I · ESTRADO", text: "El martillo golpea. Falsas denuncias, expedientes armados y el oprobio caen sobre Don B." },
-      { chapter: "ACTO II · EL QUIEBRE", text: "El sistema no protege al que labura. Don B rompe el cerco y abre la cacería." },
-      { chapter: "ACTO III · FUGA", text: "Neutralizá a los responsables sin tocar a la gente." }
-    ];
-    const bgImgs = {
-      1: new Image(),
-      2: new Image()
-    };
-    bgImgs[1].src = "Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp";
-    bgImgs[2].src = "Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp";
+    let hits = 0, shots = 0, stage2 = false;
+    const vid = document.getElementById("intro-vid");
+    const bgAudio = document.getElementById("bg-audio");
 
-    let sceneIdx = 0, audioEnabled = true, voices = [], voiceIdx = -1, stageNum = 1;
-    let canvas, ctx, aimX = 0.5, aimY = 0.48, ammo = 12, score = 0, hp = 100, timeLeft = 45, recoil = 0, flash = 0, targets = [], loopId = null, timerId = null;
-
-    function loadVoices() {
-      if (!("speechSynthesis" in window)) return;
-      const all = window.speechSynthesis.getVoices();
-      const es = all.filter(v => /es/i.test(v.lang));
-      voices = es.length ? es : all;
-      const male = voices.findIndex(v => /jorge|diego|carlos|mateo|male|raul|enrique/i.test(v.name));
-      voiceIdx = male >= 0 ? male : 0;
-      document.getElementById("voice-label").textContent = voices[voiceIdx]?.name?.slice(0, 12) || "Auto";
-    }
-    window.speechSynthesis?.addEventListener("voiceschanged", loadVoices);
-    loadVoices();
-
-    function cycleVoice() {
-      if (!voices.length) return;
-      voiceIdx = (voiceIdx + 1) % voices.length;
-      document.getElementById("voice-label").textContent = voices[voiceIdx].name.slice(0, 12);
-      speak(scenes[sceneIdx]?.text || "Listo.");
-    }
-
-    function toggleAudio() {
-      audioEnabled = !audioEnabled;
-      document.getElementById("btn-audio").textContent = audioEnabled ? "Audio: ON" : "Audio: OFF";
-      if (!audioEnabled) window.speechSynthesis?.cancel();
-    }
-
-    function speak(text) {
-      if (!audioEnabled || !("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      if (voices[voiceIdx]) u.voice = voices[voiceIdx];
-      u.lang = voices[voiceIdx]?.lang || "es-AR";
-      u.rate = 0.92;
-      u.pitch = 0.78;
-      window.speechSynthesis.speak(u);
-    }
-
-    function showScreen(id) {
+    function show(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
     }
-
-    function startMovie() {
-      sceneIdx = 0;
-      showScreen("screen-intro");
-      renderScene();
+    function playIntroWithSound() {
+      vid.muted = false;
+      vid.currentTime = 0;
+      vid.play().catch(() => {});
+      bgAudio.play().catch(() => {});
     }
-
-    function renderScene() {
-      const s = scenes[sceneIdx];
-      document.getElementById("intro-chapter").textContent = s.chapter;
-      document.getElementById("intro-text").textContent = s.text;
-      document.getElementById("intro-next").textContent = sceneIdx === scenes.length - 1 ? "Elegir etapa" : "Continuar";
-      speak(s.text);
+    function toggleMusic() {
+      if (bgAudio.paused) bgAudio.play().then(() => setLog("MP3 ON")).catch(() => setLog("Subí musica.mp3"));
+      else { bgAudio.pause(); setLog("MP3 OFF"); }
     }
-
-    function nextScene() {
-      if (sceneIdx < scenes.length - 1) { sceneIdx++; renderScene(); }
-      else goSelect();
+    function switchStage() {
+      stage2 = !stage2;
+      document.getElementById("arena").classList.toggle("stage2", stage2);
+      setLog(stage2 ? "Escena: Calle" : "Escena: Juicio");
     }
+    function goArena() { vid.muted = true; show("s-arena"); }
+    function goTitle() { show("s-title"); }
+    function setLog(t) { document.getElementById("log").textContent = t; }
 
-    function goSelect() {
-      window.speechSynthesis?.cancel();
-      showScreen("screen-select");
+    function spawnHit(x, y) {
+      const m = document.createElement("div");
+      m.className = "hit-marker";
+      m.style.left = x + "px";
+      m.style.top = y + "px";
+      document.getElementById("arena").appendChild(m);
+      setTimeout(() => m.remove(), 360);
     }
-
-    function startStage(num) {
-      stageNum = num;
-      showScreen("screen-game");
-      document.getElementById("stage-tag").textContent = num === 1 ? "ETAPA 1 · EL JUICIO" : "ETAPA 2 · SAN TELMO";
-      canvas = document.getElementById("fps-canvas");
-      ctx = canvas.getContext("2d");
-      resizeCanvas();
-      ammo = 12; score = 0; hp = 100; timeLeft = 45;
-      spawnTargets();
-      canvas.onpointermove = (e) => {
-        const r = canvas.getBoundingClientRect();
-        aimX = (e.clientX - r.left) / r.width;
-        aimY = (e.clientY - r.top) / r.height;
-      };
-      canvas.onpointerdown = (e) => {
-        const r = canvas.getBoundingClientRect();
-        aimX = (e.clientX - r.left) / r.width;
-        aimY = (e.clientY - r.top) / r.height;
-        shoot();
-      };
-      if (loopId) cancelAnimationFrame(loopId);
-      if (timerId) clearInterval(timerId);
-      renderFrame();
-      timerId = setInterval(() => {
-        if (!document.getElementById("screen-game").classList.contains("active")) { clearInterval(timerId); return; }
-        timeLeft--;
-        document.getElementById("timer").textContent = timeLeft + "s";
-        if (timeLeft <= 0) { clearInterval(timerId); goSelect(); }
-      }, 1000);
-    }
-
-    function resizeCanvas() { if (!canvas) return; canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-    window.addEventListener("resize", resizeCanvas);
-
-    function spawnTargets() {
-      const roles = stageNum === 1
-        ? ["JUEZ", "FISCAL", "SECRETARIO", "CIVIL"]
-        : ["PATRULLA", "COMISARIO", "INFORMANTE", "CIVIL"];
-      targets = roles.map((role, i) => ({
-        role, civil: role === "CIVIL",
-        x: 0.2 + i * 0.18, y: 0.56, dir: i % 2 === 0 ? 1 : -1
-      }));
-    }
-
-    function reloadGun() { ammo = 12; updateHud(); }
-
-    function shoot() {
-      if (ammo <= 0) return;
-      ammo--; recoil = 22; flash = 1;
-      targets.forEach(t => {
-        if (Math.hypot(t.x - aimX, t.y - aimY) < 0.11) {
-          if (t.civil) { hp = Math.max(0, hp - 25); pushFeed("PENALIDAD: CIVIL"); }
-          else { score++; pushFeed("BAJA: " + t.role); }
-          t.x = 0.15 + Math.random() * 0.7;
-        }
-      });
+    function fireAt(e) {
+      shots++;
+      hits++;
+      spawnHit(e.clientX, e.clientY);
       updateHud();
     }
-
-    function pushFeed(msg) {
-      const el = document.getElementById("killfeed");
-      const item = document.createElement("span");
-      item.textContent = msg;
-      el.prepend(item);
-      if (el.children.length > 4) el.lastChild.remove();
+    function fireCenter() {
+      shots++;
+      hits++;
+      spawnHit(window.innerWidth * 0.5, window.innerHeight * 0.45);
+      updateHud();
     }
-
     function updateHud() {
-      document.getElementById("hp").textContent = hp;
-      document.getElementById("ammo").textContent = ammo + "/12";
-      document.getElementById("score").textContent = score;
-    }
-
-    function renderFrame() {
-      const w = canvas.width, h = canvas.height;
-      const bg = bgImgs[stageNum];
-      if (bg && bg.complete) ctx.drawImage(bg, 0, 0, w, h);
-      else { ctx.fillStyle = "#0b0e17"; ctx.fillRect(0, 0, w, h); }
-      ctx.fillStyle = "rgba(5, 7, 12, 0.45)";
-      ctx.fillRect(0, 0, w, h);
-
-      targets.forEach(t => {
-        t.x += t.dir * (stageNum === 2 ? 0.0028 : 0.0016);
-        if (t.x < 0.15 || t.x > 0.85) t.dir *= -1;
-        const tx = t.x * w, ty = t.y * h;
-        ctx.fillStyle = t.civil ? "rgba(56,189,248,0.85)" : "rgba(239,68,68,0.85)";
-        ctx.beginPath(); ctx.arc(tx, ty - 34, 12, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(tx - 14, ty - 20, 28, 56);
-        ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(t.role, tx, ty - 54);
-      });
-
-      const gx = w * 0.72, gy = h * 0.86 + recoil;
-      ctx.fillStyle = "#1d2230"; ctx.fillRect(gx - 28, gy - 85, 56, 120);
-      if (flash > 0) {
-        ctx.fillStyle = `rgba(255, 195, 70, ${flash})`;
-        ctx.beginPath(); ctx.arc(gx - 12, gy - 98, 34, 0, Math.PI * 2); ctx.fill();
-        flash -= 0.2;
-      }
-      recoil *= 0.76;
-
-      const mx = aimX * w, my = aimY * h;
-      ctx.strokeStyle = "#ff2430"; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(mx - 16, my); ctx.lineTo(mx + 16, my);
-      ctx.moveTo(mx, my - 16); ctx.lineTo(mx, my + 16);
-      ctx.stroke();
-
-      loopId = requestAnimationFrame(renderFrame);
+      document.getElementById("hits").textContent = hits;
+      document.getElementById("shots").textContent = shots;
     }
   </script>
 </body>
