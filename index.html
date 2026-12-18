@@ -9,65 +9,94 @@
       --bg: #050609;
       --blood: #ff2430;
       --text: #f3f4f6;
-      --line: rgba(255,255,255,0.18);
+      --line: rgba(255,255,255,0.2);
     }
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; width: 100%; height: 100%; background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
     }
-    .screen { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; }
-    .screen.active { display: flex; }
-    video.bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .overlay { position: relative; z-index: 2; text-align: center; padding: 20px; width: 100%; max-width: 760px; }
+    .screen {
+      position: fixed; inset: 0; display: none; flex-direction: column;
+      justify-content: center; align-items: center; z-index: 1;
+    }
+    .screen.active { display: flex; z-index: 2; }
+    video.bg-video {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 0;
+    }
+    .overlay {
+      position: relative; z-index: 3; text-align: center;
+      padding: 20px; width: 100%; max-width: 760px;
+    }
     .title {
-      font-size: clamp(3rem, 12vw, 6.5rem); font-weight: 900; letter-spacing: 0.12em;
-      color: var(--blood); text-shadow: 0 0 28px rgba(255,36,48,0.85); margin: 0 0 18px;
+      font-size: clamp(3rem, 12vw, 6.2rem); font-weight: 900; letter-spacing: 0.12em;
+      color: var(--blood); text-shadow: 0 0 28px rgba(255,36,48,0.9); margin: 0 0 18px;
     }
     .btn {
       background: linear-gradient(180deg, #ff2430, #7f0910); color: #fff;
-      border: 1px solid rgba(255,110,120,0.7); padding: 14px 28px; border-radius: 6px;
-      font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+      border: 1px solid rgba(255,110,120,0.7); padding: 13px 24px; border-radius: 6px;
+      font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
     }
     .btn-sec {
-      background: rgba(10,12,18,0.85); color: #fff; border: 1px solid var(--line);
-      padding: 10px 16px; border-radius: 6px; cursor: pointer; margin: 6px;
+      background: rgba(10,12,18,0.88); color: #fff; border: 1px solid var(--line);
+      padding: 10px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
     }
-    .topbar { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20; display: flex; justify-content: space-between; gap: 8px; }
+    .topbar {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 30;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .topbar-left { display: flex; gap: 8px; flex-wrap: wrap; }
     .arena {
       position: relative; width: 100%; height: 100%;
-      background: url("Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp") center/cover no-repeat;
-      cursor: crosshair;
+      background-color: #050609;
+      background-position: center; background-size: cover; background-repeat: no-repeat;
+      transition: background-image 0.25s ease;
     }
-    .arena.stage2 {
-      background: url("Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp") center/cover no-repeat;
+    .arena.stage-juicio {
+      background-image: url("Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp");
     }
+    .arena.stage-calle {
+      background-image: url("Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp");
+    }
+    .arena.stage-donb {
+      background-image: url("Meta_AI_963352765_1070010576109833_916420136385150558_n_20261218_011406.webp");
+    }
+    .flash-screen {
+      position: fixed; inset: 0; background: rgba(255, 195, 90, 0.35);
+      opacity: 0; pointer-events: none; z-index: 12; transition: opacity 0.12s ease;
+    }
+    .flash-screen.on { opacity: 1; }
     .hit-marker {
-      position: absolute; width: 54px; height: 54px; margin-left: -27px; margin-top: -27px;
-      border: 2px solid #ff2430; border-radius: 50%; pointer-events: none;
-      animation: hitPop 0.35s ease-out forwards;
+      position: absolute; width: 64px; height: 64px; margin-left: -32px; margin-top: -32px;
+      border: 3px solid #ff2430; border-radius: 50%; pointer-events: none; z-index: 14;
+      animation: hitPop 0.4s ease-out forwards;
     }
     @keyframes hitPop {
-      0% { transform: scale(0.4); opacity: 1; }
-      100% { transform: scale(1.8); opacity: 0; }
+      0% { transform: scale(0.35); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
     }
     .hud {
-      position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 15;
+      position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 25;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: rgba(8,10,16,0.88); border: 1px solid var(--line); padding: 10px 14px; border-radius: 8px;
+      background: rgba(8,10,16,0.92); border: 1px solid var(--line);
+      padding: 12px 14px; border-radius: 8px;
     }
+    .hud-actions { display: flex; gap: 8px; align-items: center; }
   </style>
 </head>
 <body>
+  <div class="flash-screen" id="flash"></div>
+
   <div class="topbar">
-    <div>
+    <div class="topbar-left">
       <button class="btn-sec" onclick="toggleMusic()">MP3</button>
-      <button class="btn-sec" onclick="switchStage()">Cambiar Escena</button>
+      <button class="btn-sec" onclick="cycleStage()">Cambiar Escena</button>
     </div>
-    <div id="log" class="btn-sec" style="pointer-events:none;">Listo</div>
+    <div id="log" class="btn-sec" style="pointer-events:none;">Escena: Juicio</div>
   </div>
 
-  <!-- PORTADA CON VIDEO REAL -->
+  <!-- PORTADA CON VIDEO -->
   <section id="s-title" class="screen active">
     <video class="bg-video" id="intro-vid" src="video_1.mp4" playsinline autoplay muted loop></video>
     <div class="overlay">
@@ -77,68 +106,107 @@
     </div>
   </section>
 
-  <!-- ESCENA INTERACTIVA SIN PALITOS -->
+  <!-- ESCENA INTERACTIVA -->
   <section id="s-arena" class="screen">
-    <div class="arena" id="arena" onclick="fireAt(event)"></div>
+    <div class="arena stage-juicio" id="arena" onclick="fireAt(event)"></div>
     <div class="hud">
       <div>IMPACTOS: <strong id="hits">0</strong> · TIROS: <strong id="shots">0</strong></div>
-      <div>
+      <div class="hud-actions">
         <button class="btn-sec" onclick="goTitle()">Video</button>
         <button class="btn" onclick="fireCenter()">DISPARAR</button>
       </div>
     </div>
   </section>
 
-  <audio id="bg-audio" src="musica.mp3" loop></audio>
+  <audio id="bg-audio" loop preload="auto">
+    <source src="c10d9533c13eb075461e2170cca9e8ff_2.mp3" type="audio/mpeg" />
+    <source src="musica.mp3" type="audio/mpeg" />
+  </audio>
 
   <script>
-    let hits = 0, shots = 0, stage2 = false;
+    const stages = [
+      { cls: "stage-juicio", label: "Escena: Juicio" },
+      { cls: "stage-calle", label: "Escena: Calle" },
+      { cls: "stage-donb", label: "Escena: Don B" }
+    ];
+    let stageIdx = 0, hits = 0, shots = 0;
     const vid = document.getElementById("intro-vid");
     const bgAudio = document.getElementById("bg-audio");
+    const arena = document.getElementById("arena");
+    const flash = document.getElementById("flash");
 
     function show(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
+      if (id !== "s-title") {
+        vid.pause();
+        vid.muted = true;
+      }
     }
+
     function playIntroWithSound() {
       vid.muted = false;
       vid.currentTime = 0;
       vid.play().catch(() => {});
       bgAudio.play().catch(() => {});
     }
+
     function toggleMusic() {
-      if (bgAudio.paused) bgAudio.play().then(() => setLog("MP3 ON")).catch(() => setLog("Subí musica.mp3"));
-      else { bgAudio.pause(); setLog("MP3 OFF"); }
+      if (bgAudio.paused) {
+        bgAudio.play()
+          .then(() => setLog("MP3 ON"))
+          .catch(() => setLog("Sin MP3 en repo"));
+      } else {
+        bgAudio.pause();
+        setLog("MP3 OFF");
+      }
     }
-    function switchStage() {
-      stage2 = !stage2;
-      document.getElementById("arena").classList.toggle("stage2", stage2);
-      setLog(stage2 ? "Escena: Calle" : "Escena: Juicio");
+
+    function cycleStage() {
+      stageIdx = (stageIdx + 1) % stages.length;
+      arena.classList.remove("stage-juicio", "stage-calle", "stage-donb");
+      arena.classList.add(stages[stageIdx].cls);
+      setLog(stages[stageIdx].label);
+      if (!document.getElementById("s-arena").classList.contains("active")) {
+        goArena();
+      }
     }
-    function goArena() { vid.muted = true; show("s-arena"); }
-    function goTitle() { show("s-title"); }
+
+    function goArena() { show("s-arena"); }
+    function goTitle() {
+      show("s-title");
+      vid.play().catch(() => {});
+    }
     function setLog(t) { document.getElementById("log").textContent = t; }
+
+    function triggerFlash() {
+      flash.classList.add("on");
+      setTimeout(() => flash.classList.remove("on"), 110);
+    }
 
     function spawnHit(x, y) {
       const m = document.createElement("div");
       m.className = "hit-marker";
       m.style.left = x + "px";
       m.style.top = y + "px";
-      document.getElementById("arena").appendChild(m);
-      setTimeout(() => m.remove(), 360);
+      arena.appendChild(m);
+      setTimeout(() => m.remove(), 420);
     }
+
     function fireAt(e) {
-      shots++;
-      hits++;
+      shots++; hits++;
+      triggerFlash();
       spawnHit(e.clientX, e.clientY);
       updateHud();
     }
+
     function fireCenter() {
-      shots++;
-      hits++;
+      shots++; hits++;
+      triggerFlash();
       spawnHit(window.innerWidth * 0.5, window.innerHeight * 0.45);
       updateHud();
     }
+
     function updateHud() {
       document.getElementById("hits").textContent = hits;
       document.getElementById("shots").textContent = shots;
