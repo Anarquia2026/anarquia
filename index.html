@@ -3,214 +3,356 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ANARQUÍA</title>
+  <title>ANARQUÍA — Arcade</title>
   <style>
     :root {
-      --bg: #050609;
-      --blood: #ff2430;
-      --text: #f3f4f6;
+      --bg: #07080d;
+      --red: #ff2430;
+      --gold: #facc15;
       --line: rgba(255,255,255,0.2);
     }
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; width: 100%; height: 100%; background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, sans-serif; overflow: hidden;
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: #f4f4f5; font-family: system-ui, sans-serif;
     }
-    .screen {
-      position: fixed; inset: 0; display: none; flex-direction: column;
-      justify-content: center; align-items: center; z-index: 1;
+    .screen { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; align-items: center; }
+    .screen.active { display: flex; }
+
+    video.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .intro-ui {
+      position: relative; z-index: 5; text-align: center; padding: 24px;
+      background: rgba(5,6,10,0.72); border: 1px solid var(--line); border-radius: 10px;
     }
-    .screen.active { display: flex; z-index: 2; }
-    video.bg-video {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: cover; z-index: 0;
-    }
-    .overlay {
-      position: relative; z-index: 3; text-align: center;
-      padding: 20px; width: 100%; max-width: 760px;
-    }
-    .title {
-      font-size: clamp(3rem, 12vw, 6.2rem); font-weight: 900; letter-spacing: 0.12em;
-      color: var(--blood); text-shadow: 0 0 28px rgba(255,36,48,0.9); margin: 0 0 18px;
+    h1 {
+      margin: 0 0 16px; font-size: clamp(2.6rem, 9vw, 5rem); letter-spacing: 0.12em;
+      color: var(--red); text-shadow: 0 0 22px rgba(255,36,48,0.8);
     }
     .btn {
-      background: linear-gradient(180deg, #ff2430, #7f0910); color: #fff;
-      border: 1px solid rgba(255,110,120,0.7); padding: 13px 24px; border-radius: 6px;
-      font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+      background: linear-gradient(180deg, #ff2430, #880b12); color: #fff;
+      border: 1px solid rgba(255,120,130,0.7); padding: 12px 22px; border-radius: 6px;
+      font-weight: 800; letter-spacing: 0.06em; cursor: pointer; margin: 4px;
     }
     .btn-sec {
-      background: rgba(10,12,18,0.88); color: #fff; border: 1px solid var(--line);
-      padding: 10px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+      background: rgba(12,15,24,0.9); color: #fff; border: 1px solid var(--line);
+      padding: 9px 14px; border-radius: 6px; font-size: 0.85rem; cursor: pointer;
     }
+
     .topbar {
       position: fixed; top: 10px; left: 10px; right: 10px; z-index: 30;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    .topbar-left { display: flex; gap: 8px; flex-wrap: wrap; }
-    .arena {
-      position: relative; width: 100%; height: 100%;
-      background-color: #050609;
-      background-position: center; background-size: cover; background-repeat: no-repeat;
-      transition: background-image 0.25s ease;
-    }
-    .arena.stage-juicio {
-      background-image: url("Meta_AI_967200104_2172613750037161_2447519817986462459_n_20261218_011413.webp");
-    }
-    .arena.stage-calle {
-      background-image: url("Meta_AI_961467712_1435921735024390_5435979874213872710_n_20261218_011355.webp");
-    }
-    .arena.stage-donb {
-      background-image: url("Meta_AI_963352765_1070010576109833_916420136385150558_n_20261218_011406.webp");
-    }
-    .flash-screen {
-      position: fixed; inset: 0; background: rgba(255, 195, 90, 0.35);
-      opacity: 0; pointer-events: none; z-index: 12; transition: opacity 0.12s ease;
-    }
-    .flash-screen.on { opacity: 1; }
-    .hit-marker {
-      position: absolute; width: 64px; height: 64px; margin-left: -32px; margin-top: -32px;
-      border: 3px solid #ff2430; border-radius: 50%; pointer-events: none; z-index: 14;
-      animation: hitPop 0.4s ease-out forwards;
-    }
-    @keyframes hitPop {
-      0% { transform: scale(0.35); opacity: 1; }
-      100% { transform: scale(2); opacity: 0; }
-    }
-    .hud {
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .controls {
       position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 25;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: rgba(8,10,16,0.92); border: 1px solid var(--line);
-      padding: 12px 14px; border-radius: 8px;
+      display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none;
     }
-    .hud-actions { display: flex; gap: 8px; align-items: center; }
+    .pad-group { display: flex; gap: 10px; pointer-events: auto; }
+    .pad {
+      width: 64px; height: 64px; border-radius: 12px;
+      background: rgba(15,18,28,0.85); border: 1px solid var(--line);
+      color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer;
+    }
+    .pad.jump { background: rgba(234,179,8,0.85); color: #111; }
+    .pad.fire { background: rgba(255,36,48,0.9); }
   </style>
 </head>
 <body>
-  <div class="flash-screen" id="flash"></div>
-
   <div class="topbar">
-    <div class="topbar-left">
-      <button class="btn-sec" onclick="toggleMusic()">MP3</button>
-      <button class="btn-sec" onclick="cycleStage()">Cambiar Escena</button>
+    <div class="row">
+      <button class="btn-sec" id="btn-music" onclick="toggleMusic()">MP3: OFF</button>
+      <button class="btn-sec" onclick="goIntro()">Video</button>
+      <button class="btn-sec" onclick="resetGame()">Reiniciar</button>
     </div>
-    <div id="log" class="btn-sec" style="pointer-events:none;">Escena: Juicio</div>
+    <div class="btn-sec" id="status" style="pointer-events:none;">Listo</div>
   </div>
 
-  <!-- PORTADA CON VIDEO -->
-  <section id="s-title" class="screen active">
-    <video class="bg-video" id="intro-vid" src="video_1.mp4" playsinline autoplay muted loop></video>
-    <div class="overlay">
-      <h1 class="title">ANARQUÍA</h1>
-      <button class="btn" onclick="playIntroWithSound()">Entrar con audio</button>
-      <button class="btn-sec" onclick="goArena()">Ir a la escena</button>
+  <!-- APERTURA -->
+  <section id="s-intro" class="screen active">
+    <video id="vid" class="bg" src="video.mp4" playsinline preload="auto" loop></video>
+    <div class="intro-ui">
+      <h1>ANARQUÍA</h1>
+      <button class="btn" onclick="playIntro()">Ver video con audio</button>
+      <button class="btn" onclick="startGame()">Jugar nivel</button>
     </div>
   </section>
 
-  <!-- ESCENA INTERACTIVA -->
-  <section id="s-arena" class="screen">
-    <div class="arena stage-juicio" id="arena" onclick="fireAt(event)"></div>
-    <div class="hud">
-      <div>IMPACTOS: <strong id="hits">0</strong> · TIROS: <strong id="shots">0</strong></div>
-      <div class="hud-actions">
-        <button class="btn-sec" onclick="goTitle()">Video</button>
-        <button class="btn" onclick="fireCenter()">DISPARAR</button>
+  <!-- JUEGO TIPO MARIO / ARCADE -->
+  <section id="s-game" class="screen">
+    <canvas id="game"></canvas>
+    <div class="controls">
+      <div class="pad-group">
+        <button class="pad" id="p-left">◀</button>
+        <button class="pad" id="p-right">▶</button>
+      </div>
+      <div class="pad-group">
+        <button class="pad jump" id="p-jump">SALTO</button>
+        <button class="pad fire" id="p-fire">DISP</button>
       </div>
     </div>
   </section>
 
-  <audio id="bg-audio" loop preload="auto">
-    <source src="c10d9533c13eb075461e2170cca9e8ff_2.mp3" type="audio/mpeg" />
-    <source src="musica.mp3" type="audio/mpeg" />
-  </audio>
+  <audio id="music" src="musica.mp3" preload="auto" loop></audio>
 
   <script>
-    const stages = [
-      { cls: "stage-juicio", label: "Escena: Juicio" },
-      { cls: "stage-calle", label: "Escena: Calle" },
-      { cls: "stage-donb", label: "Escena: Don B" }
-    ];
-    let stageIdx = 0, hits = 0, shots = 0;
-    const vid = document.getElementById("intro-vid");
-    const bgAudio = document.getElementById("bg-audio");
-    const arena = document.getElementById("arena");
-    const flash = document.getElementById("flash");
+    const vid = document.getElementById("vid");
+    const music = document.getElementById("music");
+    const statusEl = document.getElementById("status");
+    const btnMusic = document.getElementById("btn-music");
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const bgJuicio = new Image(); bgJuicio.src = "juicio.webp";
+    const portraitDonB = new Image(); portraitDonB.src = "don-b.webp";
+
+    let keys = { left: false, right: false };
+    let bullets = [], enemies = [], coins = [];
+    let score = 0, hp = 100, gameOver = false, animId = null;
+
+    const player = { x: 80, y: 0, w: 34, h: 48, vx: 0, vy: 0, grounded: false, facing: 1 };
+
+    function setStatus(t) { statusEl.textContent = t; }
 
     function show(id) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(id).classList.add("active");
-      if (id !== "s-title") {
-        vid.pause();
-        vid.muted = true;
+      if (id !== "s-intro") vid.pause();
+    }
+
+    async function playIntro() {
+      try {
+        vid.muted = false;
+        vid.currentTime = 0;
+        await vid.play();
+        setStatus("Video ON");
+      } catch {
+        setStatus("Revisá video.mp4");
       }
     }
 
-    function playIntroWithSound() {
-      vid.muted = false;
-      vid.currentTime = 0;
-      vid.play().catch(() => {});
-      bgAudio.play().catch(() => {});
-    }
-
-    function toggleMusic() {
-      if (bgAudio.paused) {
-        bgAudio.play()
-          .then(() => setLog("MP3 ON"))
-          .catch(() => setLog("Sin MP3 en repo"));
-      } else {
-        bgAudio.pause();
-        setLog("MP3 OFF");
+    async function toggleMusic() {
+      try {
+        if (music.paused) {
+          await music.play();
+          btnMusic.textContent = "MP3: ON";
+          setStatus("Música ON");
+        } else {
+          music.pause();
+          btnMusic.textContent = "MP3: OFF";
+          setStatus("Música OFF");
+        }
+      } catch {
+        setStatus("Revisá musica.mp3");
       }
     }
 
-    function cycleStage() {
-      stageIdx = (stageIdx + 1) % stages.length;
-      arena.classList.remove("stage-juicio", "stage-calle", "stage-donb");
-      arena.classList.add(stages[stageIdx].cls);
-      setLog(stages[stageIdx].label);
-      if (!document.getElementById("s-arena").classList.contains("active")) {
-        goArena();
+    function goIntro() {
+      if (animId) cancelAnimationFrame(animId);
+      show("s-intro");
+    }
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (player.y === 0) player.y = groundY() - player.h;
+    }
+    window.addEventListener("resize", resize);
+
+    function groundY() { return canvas.height - 96; }
+
+    function resetGame() {
+      resize();
+      score = 0; hp = 100; gameOver = false;
+      player.x = 70; player.y = groundY() - player.h; player.vx = 0; player.vy = 0;
+      bullets = [];
+      enemies = [
+        { x: 520, y: groundY() - 44, w: 34, h: 44, vx: -1.8, alive: true, label: "JUEZ" },
+        { x: 860, y: groundY() - 44, w: 34, h: 44, vx: -2.2, alive: true, label: "POL" },
+        { x: 1180, y: groundY() - 44, w: 34, h: 44, vx: -2.5, alive: true, label: "FUNC" }
+      ];
+      coins = [
+        { x: 320, y: groundY() - 120, taken: false },
+        { x: 680, y: groundY() - 150, taken: false },
+        { x: 1020, y: groundY() - 120, taken: false }
+      ];
+      setStatus("Nivel 1");
+    }
+
+    function startGame() {
+      show("s-game");
+      resetGame();
+      if (animId) cancelAnimationFrame(animId);
+      loop();
+    }
+
+    function jump() {
+      if (player.grounded && !gameOver) {
+        player.vy = -14.5;
+        player.grounded = false;
       }
     }
 
-    function goArena() { show("s-arena"); }
-    function goTitle() {
-      show("s-title");
-      vid.play().catch(() => {});
-    }
-    function setLog(t) { document.getElementById("log").textContent = t; }
-
-    function triggerFlash() {
-      flash.classList.add("on");
-      setTimeout(() => flash.classList.remove("on"), 110);
+    function shoot() {
+      if (gameOver) return;
+      bullets.push({
+        x: player.x + (player.facing > 0 ? player.w : 0),
+        y: player.y + 20,
+        vx: player.facing * 11,
+        life: 90
+      });
     }
 
-    function spawnHit(x, y) {
-      const m = document.createElement("div");
-      m.className = "hit-marker";
-      m.style.left = x + "px";
-      m.style.top = y + "px";
-      arena.appendChild(m);
-      setTimeout(() => m.remove(), 420);
+    // Teclado
+    window.addEventListener("keydown", e => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") jump();
+      if (e.code === "KeyJ" || e.code === "KeyF") shoot();
+    });
+    window.addEventListener("keyup", e => {
+      if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+      if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    });
+
+    // Táctil
+    function bindHold(id, prop) {
+      const el = document.getElementById(id);
+      el.addEventListener("pointerdown", e => { e.preventDefault(); keys[prop] = true; });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev =>
+        el.addEventListener(ev, () => { keys[prop] = false; })
+      );
+    }
+    bindHold("p-left", "left");
+    bindHold("p-right", "right");
+    document.getElementById("p-jump").addEventListener("pointerdown", e => { e.preventDefault(); jump(); });
+    document.getElementById("p-fire").addEventListener("pointerdown", e => { e.preventDefault(); shoot(); });
+
+    function loop() {
+      const w = canvas.width, h = canvas.height, gy = groundY();
+
+      if (!gameOver) {
+        player.vx = (keys.right ? 4.8 : 0) - (keys.left ? 4.8 : 0);
+        if (player.vx > 0) player.facing = 1;
+        if (player.vx < 0) player.facing = -1;
+
+        player.x += player.vx;
+        player.vy += 0.68;
+        player.y += player.vy;
+
+        if (player.y + player.h >= gy) {
+          player.y = gy - player.h;
+          player.vy = 0;
+          player.grounded = true;
+        }
+        player.x = Math.max(10, Math.min(w - player.w - 10, player.x));
+
+        bullets.forEach(b => { b.x += b.vx; b.life--; });
+        bullets = bullets.filter(b => b.life > 0 && b.x > 0 && b.x < w);
+
+        enemies.forEach(en => {
+          if (!en.alive) return;
+          en.x += en.vx;
+          if (en.x < 180 || en.x > w - 60) en.vx *= -1;
+
+          bullets.forEach(b => {
+            if (b.life > 0 && b.x > en.x && b.x < en.x + en.w && b.y > en.y && b.y < en.y + en.h) {
+              en.alive = false; b.life = 0; score += 100;
+            }
+          });
+
+          const hit = player.x < en.x + en.w && player.x + player.w > en.x &&
+                      player.y < en.y + en.h && player.y + player.h > en.y;
+          if (hit) {
+            if (player.vy > 0 && player.y + player.h - player.vy <= en.y + 14) {
+              en.alive = false; player.vy = -10; score += 150;
+            } else {
+              hp = Math.max(0, hp - 1);
+              if (hp <= 0) gameOver = true;
+            }
+          }
+        });
+
+        coins.forEach(c => {
+          if (!c.taken && Math.hypot(player.x + 17 - c.x, player.y + 24 - c.y) < 34) {
+            c.taken = true; score += 50;
+          }
+        });
+
+        if (enemies.every(e => !e.alive)) setStatus("¡Nivel limpio!");
+      }
+
+      // Dibujo
+      ctx.clearRect(0, 0, w, h);
+      if (bgJuicio.complete && bgJuicio.naturalWidth) {
+        ctx.globalAlpha = 0.35;
+        ctx.drawImage(bgJuicio, 0, 0, w, h);
+        ctx.globalAlpha = 1;
+      }
+
+      // Suelo estilo bloque arcade
+      ctx.fillStyle = "#1f2937";
+      ctx.fillRect(0, gy, w, h - gy);
+      ctx.fillStyle = "#ff2430";
+      ctx.fillRect(0, gy, w, 6);
+
+      // Monedas / pruebas
+      coins.forEach(c => {
+        if (c.taken) return;
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.arc(c.x, c.y, 11, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Enemigos
+      enemies.forEach(en => {
+        if (!en.alive) return;
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(en.x, en.y, en.w, en.h);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(en.label, en.x + en.w / 2, en.y - 6);
+      });
+
+      // Jugador (Don B sprite pixel/bloque)
+      ctx.fillStyle = "#f4f4f5";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(player.x + (player.facing > 0 ? 20 : 4), player.y + 8, 10, 8);
+
+      // Retrato chico en HUD
+      if (portraitDonB.complete && portraitDonB.naturalWidth) {
+        ctx.drawImage(portraitDonB, 14, 58, 48, 48);
+      }
+
+      // Balas
+      ctx.fillStyle = "#fde047";
+      bullets.forEach(b => ctx.fillRect(b.x - 6, b.y - 3, 12, 6));
+
+      // HUD
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 16px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`PTS: ${score}   HP: ${hp}`, 74, 86);
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0,0,0,0.75)";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#ff2430";
+        ctx.font = "900 42px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CAÍSTE", w / 2, h / 2 - 10);
+        ctx.fillStyle = "#fff";
+        ctx.font = "18px sans-serif";
+        ctx.fillText("Tocá Reiniciar arriba", w / 2, h / 2 + 30);
+      }
+
+      animId = requestAnimationFrame(loop);
     }
 
-    function fireAt(e) {
-      shots++; hits++;
-      triggerFlash();
-      spawnHit(e.clientX, e.clientY);
-      updateHud();
-    }
-
-    function fireCenter() {
-      shots++; hits++;
-      triggerFlash();
-      spawnHit(window.innerWidth * 0.5, window.innerHeight * 0.45);
-      updateHud();
-    }
-
-    function updateHud() {
-      document.getElementById("hits").textContent = hits;
-      document.getElementById("shots").textContent = shots;
-    }
+    vid.addEventListener("error", () => setStatus("Falta video.mp4"));
+    music.addEventListener("error", () => setStatus("Falta musica.mp3"));
   </script>
 </body>
 </html>
